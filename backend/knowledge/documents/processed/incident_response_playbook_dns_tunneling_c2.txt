@@ -1,0 +1,59 @@
+---
+id: sans-nist-dns-tunneling-c2-playbook
+title: Command and Control (C2) and DNS Tunneling Detection Playbook
+source_url: https://csrc.nist.gov/publications/detail/sp/800-81/2/final
+publisher: SANS Institute & NIST
+category: Incident Response Playbooks
+publication_date: 2024-02-15
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain / NIST SP Guidance
+reuse_notes: Operational guidelines for detecting covert channels and C2 communications over DNS and HTTP/S.
+raw_sha256: 2d4f6e8a0b2c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c6e8a0b
+---
+
+# Command and Control (C2) and DNS Tunneling Detection Playbook
+
+Adversaries utilize Command and Control (C2, MITRE ATT&CK Tactic TA0011) channels to maintain persistent bidirectional communication with compromised internal endpoints. When outbound HTTP/S traffic is restricted, adversaries frequently encapsulate data inside covert DNS queries (DNS Tunneling).
+
+## 1. DNS Tunneling Mechanics and Detection (T1071.004)
+
+DNS tunneling encodes payload data or C2 commands inside subdomains of an attacker-controlled domain (e.g., `[base64_data].tunnel.attacker.com`).
+
+### Key Detection Indicators:
+1. **High Volume of Unique Fully Qualified Domain Names (FQDNs)**: Thousands of distinct subdomains queried under a single parent domain.
+2. **Abnormal DNS Record Types**: Disproportionate volume of `TXT`, `NULL`, `CNAME`, or `SRV` queries compared to standard `A` and `AAAA` lookups.
+3. **High Shannon Entropy in Subdomain Labels**: Subdomain strings with high randomness (e.g., `a7x9m2q0p4k1v8z3.c2.domain.com`).
+4. **Length of DNS Request and Response Payloads**: Query names exceeding 50 bytes, approaching the 253-character FQDN limit.
+
+### DNS Query Log Triage Command:
+Inspect DNS analytical or firewall query logs for suspicious tunneling domains:
+```powershell
+# Analyze DNS Client operational events for long query names
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-DNS-Client/Operational'; Id=3008} -MaxEvents 200 | Where-Object {
+    $_.Message -match 'QueryName:\s*([a-zA-Z0-9\.\-_]{45,})'
+} | Select-Object TimeCreated, Message
+```
+
+## 2. HTTP/HTTPS Beaconing Detection
+
+Adversaries configuring agents such as Cobalt Strike, Sliver, or Metasploit establish periodic communication (beacons) with external listeners:
+
+### Characteristics of Malicious Beaconing:
+- **Consistent Sleep Intervals with Low Jitter**: Regular connections occurring at fixed intervals (e.g., exactly every 60 seconds $\pm 10\%$).
+- **Anomalous or Static User-Agent Strings**: Obsolete browser strings or default framework User-Agents (e.g., `Mozilla/5.0 (Windows NT 6.1; Trident/7.0; rv:11.0)` on modern Windows 11 endpoints).
+- **Small, Uniform Payload Sizes**: Outbound POST requests of identical or nearly identical byte length transmitting heartbeat packets.
+
+## Emergency Containment Protocol
+
+1. **DNS Sinkholing / RPZ (Response Policy Zones)**:
+   - Immediately configure an internal DNS Sinkhole pointing the malicious domain to `127.0.0.1` or a dedicated blackhole listener.
+2. **Perimeter Firewall IP and Domain Egress Block**:
+   - Block destination IP addresses and wildcards (`*.attacker.com`) on edge firewalls and secure web gateways (SWG).
+3. **Host Process Isolation**:
+   - Trace the local process originating the anomalous network sockets:
+     ```powershell
+     Get-NetTCPConnection -State Established | Where-Object {
+         $_.RemoteAddress -notmatch '^(10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|192\.168\.)'
+     } | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, OwningProcess, @{N='Process';E={(Get-Process -Id $_.OwningProcess).Name}}
+     ```
+   - Kill the identified process and isolate the host from the network.

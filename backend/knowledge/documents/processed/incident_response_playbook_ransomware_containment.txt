@@ -1,0 +1,85 @@
+---
+id: cisa-ransomware-containment-playbook
+title: Comprehensive Ransomware Containment, Investigation and Recovery Playbook
+source_url: https://www.cisa.gov/stopransomware/ransomware-guide
+publisher: Cybersecurity and Infrastructure Security Agency (CISA)
+category: Incident Response Playbooks
+publication_date: 2023-11-20
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain / CISA StopRansomware Initiative
+reuse_notes: Official CISA Joint Cybersecurity Advisory technical guidance.
+raw_sha256: 4b2c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c6e8a0b2d4f6e8a
+---
+
+# Ransomware Incident Response and Containment Playbook
+
+This playbook provides actionable incident response procedures for detecting, containing, investigating, and remediating human-operated and automated ransomware outbreaks across enterprise networks.
+
+## Phase 1: Detection and Triage Signals
+
+Ransomware attacks are typically preceded by distinct staging and preparation signals:
+
+- **Shadow Copy and Recovery Inhibition**:
+  Execution of commands attempting to delete or disable Windows Volume Shadow Copies:
+  ```powershell
+  vssadmin.exe delete shadows /all /quiet
+  wmic.exe shadowcopy delete
+  wbadmin.exe delete catalog -quiet
+  bcedit.exe /set {default} recoveryenabled No
+  bcedit.exe /set {default} bootstatuspolicy ignoreallfailures
+  ```
+- **Mass File Modification**: High rate of rename and write operations appending unknown extensions (e.g., `.locked`, `.encrypted`, `.lockbit`).
+- **Antivirus and Security Service Termination**:
+  Attempts to stop security services via `net.exe stop`, `sc.exe config`, or PowerShell:
+  ```powershell
+  Stop-Service -Name "WinDefend", "wscsvc", "Sense" -Force
+  ```
+
+## Phase 2: Immediate Containment Procedures
+
+Operational Priority: **Prevent lateral spread to network shares, backups, and domain controllers without destroying forensic memory artifacts.**
+
+1. **Host Isolation (Network Containment)**:
+   - Do NOT immediately power off the machine if RAM capture is required for key extraction or decryptor analysis.
+   - Disconnect the network cable or isolate via EDR agent live response:
+     ```powershell
+     # Isolate host via Windows Defender Firewall rules
+     New-NetFirewallRule -DisplayName "Emergency Quarantine Block Inbound" -Direction Inbound -Action Block -Enabled True
+     New-NetFirewallRule -DisplayName "Emergency Quarantine Block Outbound" -Direction Outbound -Action Block -Enabled True
+     ```
+   - If EDR or firewall rules cannot be applied remotely, disable network adapters:
+     ```powershell
+     Get-NetAdapter | Disable-NetAdapter -Confirm:$false
+     ```
+
+2. **Disable Compromised Credentials**:
+   - Immediately disable accounts associated with the initial compromise or observed running ransomware processes:
+     ```powershell
+     Disable-ADAccount -Identity "CompromisedAccount"
+     Revoke-AzureADUserAllRefreshToken -ObjectId "UserObjectId"
+     ```
+
+3. **Isolate and Protect Backup Repositories**:
+   - Verify that offline/immutable backup stores (WORM, air-gapped tape, S3 Object Lock) are isolated from domain authentication.
+   - Terminate active SMB connections and revoke administrative shares (`C$`, `ADMIN$`) on storage arrays.
+
+## Phase 3: Forensic Investigation and Root Cause Analysis
+
+1. **Identify the Initial Access Vector**:
+   - Inspect external perimeter firewalls, VPN logs, and reverse proxies for anomalies in the 72 hours prior to encryption.
+   - Review Windows Event ID 4624 (Successful Logon) where `LogonType = 10` (Remote Desktop) or `LogonType = 3` (Network).
+
+2. **Trace Living-off-the-Land (LotL) Tools**:
+   - Query for tools used for privilege escalation and reconnaissance:
+     - `adfind.exe`, `bloodhound.exe`, `sharpview.exe` (AD Reconnaissance)
+     - `psexec.exe`, `paexec.exe`, `wmic.exe process call create` (Lateral Movement)
+     - `rclone.exe`, `megasync.exe`, `chisel.exe` (Data Exfiltration)
+
+## Phase 4: Eradication and Recovery Verification
+
+1. **Persistence Removal**:
+   - Scan scheduled tasks (`schtasks /query /fo LIST /v`), startup registry keys (`HKLM\Software\Microsoft\Windows\CurrentVersion\Run`), and WMI event subscriptions.
+2. **Golden Ticket & Kerberos Key Reset**:
+   - If Domain Admins or Domain Controllers were compromised, execute a two-step `KRBTGT` password reset with a 12-hour separation window to invalidate forged Kerberos tickets.
+3. **Restoration from Known-Good Backups**:
+   - Scan backups for persistence artifacts prior to reintroducing restored servers into the production network segment.

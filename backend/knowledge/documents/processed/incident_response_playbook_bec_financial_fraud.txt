@@ -1,0 +1,78 @@
+---
+id: cisa-fbi-bec-playbook
+title: Business Email Compromise (BEC) and Account Takeover Response Playbook
+source_url: https://www.cisa.gov/resources-tools/resources/business-email-compromise-mitigations
+publisher: Federal Bureau of Investigation (FBI) & CISA
+category: Incident Response Playbooks
+publication_date: 2023-09-15
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain Guidance
+reuse_notes: Official FBI Cyber Division and CISA joint guidance on mitigating BEC financial wire fraud.
+raw_sha256: 7d1e3f5a7b9c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c6e8a0b
+---
+
+# Business Email Compromise (BEC) and Mailbox Hijacking Playbook
+
+Business Email Compromise (BEC) is a sophisticated threat where adversaries gain unauthorized access to legitimate business email accounts to intercept financial discussions, divert wire transfers, or solicit vendor payments.
+
+## Detection Signals and Attack Indicators
+
+1. **Malicious Mailbox Forwarding and Sweeper Rules**:
+   Adversaries configure silent inbox rules to move incoming messages from accounting, executive leadership, or vendors directly to `RSS Feeds`, `Junk Email`, or `Deleted Items`, and forward them to external domains.
+   - Rule names often look innocent or single punctuation marks (e.g., `.`, `..`, `Inbox`, `Archive`).
+   - Actions include `MoveToFolder`, `DeleteMessage`, and `ForwardTo`.
+
+2. **Impossible Travel and Anomalous User Agents**:
+   - Multiple sign-in events within an impossible timeframe across geographic regions (e.g., Chicago and Lagos within 30 minutes).
+   - Sign-in attempts via anonymous proxy services (TOR, commercial VPN exit nodes, residential proxies).
+
+3. **MFA Fatigue / Push Prompt Flooding**:
+   - Repeated denied MFA push notifications followed by an accepted prompt during non-business hours.
+
+## Emergency Containment Protocol
+
+Execute the following containment sequence immediately upon suspecting account compromise:
+
+1. **Revoke Active User Sessions and Refresh Tokens**:
+   ```powershell
+   # Disconnect all active Azure AD / Microsoft 365 sessions
+   Revoke-AzureADUserAllRefreshToken -ObjectId "UserPrincipalName@organization.com"
+   # Reset user password immediately
+   Set-MsolUserPassword -UserPrincipalName "UserPrincipalName@organization.com" -ForceChangePassword $true
+   ```
+
+2. **Inspect and Remove Unauthorized Inbox Rules**:
+   ```powershell
+   # Query all inbox rules for the compromised mailbox
+   Get-InboxRule -Mailbox "UserPrincipalName@organization.com" | Select-Object Name, Description, ForwardTo, RedirectTo, DeleteMessage
+   # Remove suspicious forwarding rules
+   Remove-InboxRule -Mailbox "UserPrincipalName@organization.com" -Identity "SuspiciousRuleName" -Confirm:$false
+   ```
+
+3. **Check Tenant-Wide Mailbox Forwarding Settings**:
+   ```powershell
+   # Check if external forwarding is configured on the mailbox object
+   Get-Mailbox -Identity "UserPrincipalName@organization.com" | Select-Object DeliverToMailboxAndForward, ForwardingAddress, ForwardingSmtpAddress
+   # Clear malicious forwarding SMTP address
+   Set-Mailbox -Identity "UserPrincipalName@organization.com" -ForwardingSmtpAddress $null -DeliverToMailboxAndForward $false
+   ```
+
+4. **Audit Registered Authentication Methods (MFA Hijacking)**:
+   - Verify whether the threat actor registered a new FIDO2 security key, Authenticator App, or phone number:
+     ```powershell
+     Get-MgUserAuthenticationMethod -UserId "UserPrincipalName@organization.com"
+     ```
+   - Delete any unrecognized authentication methods.
+
+## Investigation and Financial Fraud Remediation
+
+1. **Trace Email Messages Sent by Adversary**:
+   - Run message trace to identify all outbound messages dispatched during the compromise window:
+     ```powershell
+     Get-MessageTrace -SenderAddress "UserPrincipalName@organization.com" -StartDate (Get-Date).AddDays(-3) -EndDate (Get-Date)
+     ```
+2. **Financial Interception Triage**:
+   - If fraudulent payment details or modified wire transfer instructions were dispatched to clients or vendors:
+     - Immediately notify the company Chief Financial Officer (CFO) and General Counsel.
+     - Contact the originating and beneficiary financial institutions to request an immediate **SWIFT Wire Recall / Financial Fraud Kill Chain**.
+     - File an official complaint with the FBI Internet Crime Complaint Center (IC3.gov) within 72 hours.

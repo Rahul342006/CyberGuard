@@ -1,0 +1,2 @@
+desktop-shell/electron.exe filter=lfs diff=lfs merge=lfs -text
+local-ai/models/blobs/sha256-aabd4debf0c8f08881923f2c25fc0fdeed24435271c2b3e92c4af36704040dbc filter=lfs diff=lfs merge=lfs -text

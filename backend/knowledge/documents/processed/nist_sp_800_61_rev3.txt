@@ -1,0 +1,47 @@
+---
+id: nist-sp-800-61-r3
+title: NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management
+source_url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+publisher: National Institute of Standards and Technology (NIST)
+category: Government Incident Handling Standards
+publication_date: 2024-04-01
+retrieval_date: 2026-10-13T14:55:59.244364+00:00
+license: U.S. Government Work (Public Domain in the United States)
+reuse_notes: Official NIST Special Publication. Not subject to copyright in the United States.
+raw_sha256: be07020ee3bfec896b4a55049b6ade73fd068a8a1d742c7093488fb2b1a665df
+---
+
+### NIST SP 800-61 Rev. 3
+# Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile
+Share ia Email
+Documentation
+Topics
+Date Published:   April 2025
+Supersedes:
+SP 800-61 Rev. 2 (08/06/2012)
+#### Author(s)
+Alexander Nelson (NIST) ,                          Sanjay Rekhi (NIST) ,                          Murugiah Souppaya (NIST) ,                          Karen Scarfone (Scarfone Cybersecurity)
+#### Abstract
+This publication seeks to assist organizations with incorporating cybersecurity incident response recommendations and considerations throughout their cybersecurity risk management activities as described by the NIST Cybersecurity Framework (CSF) 2.0. Doing so can help organizations prepare for incident responses, reduce the number and impact of incidents that occur, and improve the efficiency and effectiveness of their incident detection, response, and recovery activities. Readers are encouraged to utilize online resources in conjunction with this document to access additional information on implementing these recommendations and considerations.
+This publication seeks to assist organizations with incorporating cybersecurity incident response recommendations and considerations throughout their cybersecurity risk management activities as described by the NIST Cybersecurity Framework (CSF) 2.0. Doing so can help organizations prepare for...
+See full abstract
+This publication seeks to assist organizations with incorporating cybersecurity incident response recommendations and considerations throughout their cybersecurity risk management activities as described by the NIST Cybersecurity Framework (CSF) 2.0. Doing so can help organizations prepare for incident responses, reduce the number and impact of incidents that occur, and improve the efficiency and effectiveness of their incident detection, response, and recovery activities. Readers are encouraged to utilize online resources in conjunction with this document to access additional information on implementing these recommendations and considerations.
+Hide full abstract
+#### Keywords
+cyber threat information sharing ;                                  Cybersecurity Framework ;                                  cybersecurity incident ;                                  cybersecurity risk management ;                                  incident handling ;                                  incident management ;                                  incident response
+##### Control Families
+None selected
+#### Documentation
+Publication:
+https://doi.org/10.6028/NIST.SP.800-61r3
+Download URL
+Supplemental Material:
+Incident Response project
+Document History:
+04/03/24:  SP 800-61 Rev. 3 (Draft)
+04/03/25:  SP 800-61 Rev. 3 (Final)
+#### Topics
+Security and Privacy
+incident response ,                                  information sharing
+Applications
+cybersecurity framework

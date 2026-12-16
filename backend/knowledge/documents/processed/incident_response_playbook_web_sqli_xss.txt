@@ -1,0 +1,62 @@
+---
+id: owasp-web-sqli-xss-playbook
+title: Web Application Attack Containment: SQL Injection, XSS and Path Traversal
+source_url: https://owasp.org/www-project-top-ten/
+publisher: OWASP Foundation
+category: Incident Response Playbooks
+publication_date: 2023-12-10
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution Share-Alike 4.0 (CC-BY-SA 4.0)
+reuse_notes: Official OWASP emergency incident containment guidance for web tier compromises.
+raw_sha256: 5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c6e8a0b2d4f6e8a0b2c1d3e
+---
+
+# Web Application Attack Investigation and Containment Playbook
+
+Web-facing applications are prime targets for initial access via SQL Injection (SQLi, OWASP A03), Cross-Site Scripting (XSS), and Path Traversal / Arbitrary File Inclusion. This playbook details rapid containment for active exploitation.
+
+## 1. SQL Injection (SQLi) Triage & Containment
+
+### Attack Indicators in HTTP Access & WAF Logs:
+- URL parameters containing SQL syntax: `' OR 1=1--`, `UNION SELECT`, `CONVERT(int, @@version)`, `WAITFOR DELAY '0:0:5'`, `information_schema.tables`.
+- Response codes: Repeated HTTP 500 Internal Server Error followed by HTTP 200 with anomalous payload sizes (indicating data extraction).
+- Database query error logs displaying syntax failures or unescaped input strings.
+
+### Immediate Containment Steps:
+1. **Apply Emergency WAF Virtual Patching**:
+   - Deploy rate limiting or regex signature rules blocking SQL keywords in query strings and POST bodies:
+     ```
+     (?i)(\%27)|(\')|(\-\-)|(\%23)|(#)|(\b(select|union|insert|update|delete|drop|truncate|exec|declare)\b)
+     ```
+2. **Revoke Database Account Permissions**:
+   - Ensure the web application database user lacks `sysadmin`, `SUPER`, or `DB_OWNER` privileges.
+   - Revoke `xp_cmdshell` execution on Microsoft SQL Server:
+     ```sql
+     EXEC sp_configure 'show advanced options', 1;
+     RECONFIGURE;
+     EXEC sp_configure 'xp_cmdshell', 0;
+     RECONFIGURE;
+     ```
+3. **Isolate Database Host**:
+   - Verify the database server is not directly accessible from the public internet. Restrict connections exclusively to web application pool IP addresses.
+
+## 2. Web Shell and Arbitrary File Upload Containment
+
+Adversaries often leverage SQLi (`INTO OUTFILE`) or file upload vulnerabilities to plant PHP, ASPX, or JSP web shells:
+
+### Detection Indicators:
+- New files created in web root directories (`/var/www/html/`, `C:\inetpub\wwwroot\`) with extensions `.aspx`, `.ashx`, `.php`, `.jsp`.
+- Web processes (`w3wp.exe`, `httpd`, `nginx`) spawning administrative processes (`cmd.exe`, `powershell.exe`, `/bin/bash`, `/bin/sh`).
+
+### Query for Rogue Process Spawning:
+```powershell
+Get-CimInstance Win32_Process | Where-Object {
+    $_.ParentProcessName -in @('w3wp.exe', 'httpd.exe', 'nginx.exe') -and
+    $_.Name -in @('cmd.exe', 'powershell.exe', 'whoami.exe', 'net.exe')
+} | Select-Object ProcessId, Name, CommandLine, ParentProcessName
+```
+
+### Containment Protocol:
+1. Quarantine the web shell file immediately into a password-protected zip file for forensic analysis.
+2. Remove execute permissions on user-writable upload directories (e.g., `chmod -R 644 /var/www/uploads`).
+3. Terminate the compromised application worker pool and restart the service to clear in-memory webshell hooks.

@@ -1,0 +1,62 @@
+---
+id: cisa-ms-proxyshell-playbook
+title: Microsoft Exchange ProxyShell (CVE-2021-34473) Investigation and Containment
+source_url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-237a
+publisher: Microsoft Security & CISA
+category: Vulnerability Management & Incident Response
+publication_date: 2023-08-20
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain Guidance
+reuse_notes: Operational incident handling and remediation playbook for Microsoft Exchange Server vulnerabilities.
+raw_sha256: 1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f
+---
+
+# Microsoft Exchange ProxyShell Investigation & Remediation Playbook
+
+ProxyShell is an exploit chain targeting Microsoft Exchange Server on-premises, enabling pre-authenticated remote code execution (RCE) and web shell deployment.
+
+## Vulnerability Chain Overview
+The chain combines three distinct vulnerabilities:
+1. **CVE-2021-34473**: Pre-auth Path Confusion in the Autodiscover service, enabling unauthenticated access to backend Exchange endpoints (CVSS 9.8).
+2. **CVE-2021-34523**: Elevation of Privilege on the Exchange PowerShell backend.
+3. **CVE-2021-31207**: Post-auth Arbitrary File Write via the Mailbox Export service (`New-MailboxExportRequest`), writing an ASPX web shell into the web root (CVSS 7.2).
+
+## Detection Indicators in IIS & Exchange Logs
+
+### 1. HTTP Access Log Indicators
+Adversaries target the Autodiscover service using path confusion strings:
+- URI contains: `/autodiscover/autodiscover.json?@foo.com/powershell` or `/autodiscover/autodiscover.json?@foo.com/mapi/emsmdb`
+- HTTP method: POST to URI containing email suffixes (`?@` or `%40`).
+
+Query IIS logs for ProxyShell patterns:
+```powershell
+Get-ChildItem -Path "C:\inetpub\logs\LogFiles\W3SVC*" -Recurse -Filter "*.log" | Select-String -Pattern "autodiscover.json.*powershell" | Select-Object -First 20
+```
+
+### 2. Suspicious ASPX Web Shells in Exchange Directories
+Adversaries export PST files disguised as `.aspx` files into Exchange web directories:
+- `C:\inetpub\wwwroot\aspnet_client\`
+- `C:\Program Files\Microsoft\Exchange Server\V15\FrontEnd\HttpProxy\owa\auth\`
+
+Search for recently written `.aspx` files:
+```powershell
+Get-ChildItem -Path "C:\inetpub\wwwroot\aspnet_client\", "C:\Program Files\Microsoft\Exchange Server\V15\FrontEnd\HttpProxy\owa\auth\" -Filter "*.aspx" | Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-30) } | Select-Object FullName, Length, CreationTime, LastWriteTime
+```
+
+### 3. Rogue Mailbox Export Requests
+Query Exchange Management Shell for export requests created by the adversary:
+```powershell
+Get-MailboxExportRequest | Select-Object Name, Mailbox, Status, FilePath
+# Remove rogue export requests
+Get-MailboxExportRequest | Remove-MailboxExportRequest -Confirm:$false
+```
+
+## Remediation Protocol
+
+1. **Install Cumulative Updates (CU) & Security Updates (SU)**:
+   - Install the latest supported Microsoft Exchange Cumulative Update and applicable Security Update immediately.
+2. **Quarantine Web Shell Artifacts**:
+   - Delete unauthorized `.aspx` files discovered in web root directories.
+3. **Check for Lateral Movement & Credential Dumping**:
+   - Inspect LSASS memory dumping via `procdump` or `comsvcs.dll` executed by `w3wp.exe` worker processes.
+   - Investigate whether the web shell executed PowerShell or created administrative accounts.

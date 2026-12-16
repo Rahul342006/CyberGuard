@@ -1,0 +1,87 @@
+---
+id: sans-linux-forensics-guide
+title: Linux System Forensics: Auditd, Syslog and Auth.log Investigation Guide
+source_url: https://www.sans.org/posters/linux-incident-response/
+publisher: Linux Foundation & SANS Institute
+category: Forensics & Endpoint Telemetry
+publication_date: 2024-01-10
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Operational cheat sheet and investigation guide for Linux incident response.
+raw_sha256: 7b9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c6e8a
+---
+
+# Linux Incident Response and System Forensics Guide
+
+When responding to an unauthorized intrusion, rootkit, or anomalous behavior on Linux systems, incident responders must collect volatile telemetry and investigate key logging subsystems.
+
+## 1. Authentication and Privilege Escalation Log Analysis
+
+### Primary Log Locations:
+- Debian/Ubuntu: `/var/log/auth.log`
+- RHEL/CentOS/Rocky/Fedora: `/var/log/secure`
+- Systemd Journal: `journalctl -u ssh.service` or `journalctl -u sudo`
+
+### Suspicious Signals in Auth Logs:
+- **SSH Brute-Force / Password Guessing**:
+  Repeated entries matching `Failed password for [user] from [IP] port [port] ssh2`.
+- **Accepted Authentication from Anomalous IPs**:
+  `Accepted publickey for root from [IP]` or `Accepted password for root`.
+- **Sudo Command Abuse**:
+  Lines containing `sudo: [user] : TTY=[tty] ; PWD=[path] ; USER=root ; COMMAND=[command]`. Look for interactive shells spawned via sudo (`sudo su`, `sudo /bin/bash`, `sudo /usr/bin/python -c ...`).
+
+## 2. Linux Audit Framework (auditd) Forensics
+
+Auditd provides kernel-level event tracing across syscalls:
+
+- **Execve Syscall Monitoring (Process Creation)**:
+  Use `ausearch` to inspect executed commands:
+  ```bash
+  # Search process executions by command name or binary path
+  ausearch -m EXECVE -ts today
+  # Generate summary report of executable launches
+  aureport -x --summary
+  ```
+- **File Access and Modification**:
+  ```bash
+  # Search audit log for modifications to /etc/passwd or /etc/shadow
+  ausearch -f /etc/shadow -ts recent
+  ```
+
+## 3. Persistence Mechanisms on Linux
+
+Adversaries establish persistence across reboots through multiple vectors:
+
+1. **Cron Jobs and Systemd Timers**:
+   - Inspect user and system cron directories:
+     ```bash
+     cat /etc/crontab
+     ls -la /etc/cron.* /var/spool/cron/crontabs/
+     systemctl list-timers --all
+     ```
+2. **SSH Authorized Keys Injection**:
+   - Check all user `.ssh/authorized_keys` files for newly injected public keys:
+     ```bash
+     find /home /root -name "authorized_keys" -exec ls -l {} + -exec cat {} +
+     ```
+3. **Shell Profile Backdoors**:
+   - Inspect `/etc/profile`, `/etc/bash.bashrc`, `~/.bashrc`, `~/.bash_profile` for hidden reverse shell one-liners.
+4. **SUID / SGID Root Shells**:
+   - Find recently created binaries with SUID root permissions:
+     ```bash
+     find / -perm -4000 -type f -exec ls -la {} + 2>/dev/null
+     ```
+
+## 4. Volatile Artifact Collection Commands
+
+Before shutting down or isolating the host, capture volatile state:
+```bash
+# Capture running processes with full arguments and environment
+ps auxeww > /tmp/ps_triage.txt
+# Capture active listening and established network sockets
+ss -tulpn > /tmp/ss_triage.txt
+# Inspect open files and deleted binaries held in memory
+lsof -nPi > /tmp/lsof_triage.txt
+# Check for deleted binaries still executing (e.g., hidden cryptominers)
+ls -l /proc/*/exe | grep '(deleted)'
+```

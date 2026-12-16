@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+logs/
+backend/.env
+
+runtime/desktop_profile/
+backend/evidence_storage/

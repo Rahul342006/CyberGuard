@@ -1,0 +1,49 @@
+---
+id: nist-sp-800-61-r2-overview
+title: NIST SP 800-61 Rev. 2: Computer Security Incident Handling Guide (Foundational Life Cycle)
+source_url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+publisher: National Institute of Standards and Technology (NIST)
+category: Government Incident Handling Standards
+publication_date: 2012-08-01
+retrieval_date: 2026-10-13T14:56:01.822646+00:00
+license: U.S. Government Work (Public Domain in the United States)
+reuse_notes: Official NIST Special Publication. Not subject to copyright in the United States.
+raw_sha256: 3de16458f5fa22cc0c55615a66435241c7d929e4db3c22a1070caa714ea04e34
+---
+
+### NIST SP 800-61 Rev. 2
+Withdrawn on  April 03, 2025 .
+Superseded by
+SP 800-61 Rev. 3
+# Computer Security Incident Handling Guide
+Share ia Email
+Documentation
+Topics
+Date Published:   August 2012
+Supersedes:
+SP 800-61 Rev. 1 (03/07/2008)
+#### Author(s)
+Paul Cichonski (NIST) ,                          Thomas Millar (DHS) ,                          Tim Grance (NIST) ,                          Karen Scarfone (Scarfone Cybersecurity)
+#### Abstract
+Computer security incident response has become an important component of information technology (IT) programs. Because performing incident response effectively is a complex undertaking, establishing a successful incident response capability requires substantial planning and resources. This publication assists organizations in establishing computer security incident response capabilities and handling incidents efficiently and effectively. This publication provides guidelines for incident handling, particularly for analyzing incident-related data and determining the appropriate response to each incident. The guidelines can be followed independently of particular hardware platforms, operating systems, protocols, or applications.
+Computer security incident response has become an important component of information technology (IT) programs. Because performing incident response effectively is a complex undertaking, establishing a successful incident response capability requires substantial planning and resources. This...
+See full abstract
+Computer security incident response has become an important component of information technology (IT) programs. Because performing incident response effectively is a complex undertaking, establishing a successful incident response capability requires substantial planning and resources. This publication assists organizations in establishing computer security incident response capabilities and handling incidents efficiently and effectively. This publication provides guidelines for incident handling, particularly for analyzing incident-related data and determining the appropriate response to each incident. The guidelines can be followed independently of particular hardware platforms, operating systems, protocols, or applications.
+Hide full abstract
+#### Keywords
+computer security incident ;                                  incident handling ;                                  incident response ;                                  threats ;                                  vulnerabilities
+##### Control Families
+Incident Response ;                              System and Information Integrity
+#### Documentation
+Publication:
+https://doi.org/10.6028/NIST.SP.800-61r2
+Download URL
+Supplemental Material:
+Press Release
+Document History:
+08/06/12:  SP 800-61 Rev. 2 (Final)
+#### Topics
+Security and Privacy
+incident response ,                                  maintenance ,                                  ransomware ,                                  risk assessment ,                                  vulnerability management
+Laws and Regulations
+Federal Information Security Modernization Act

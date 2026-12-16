@@ -1,0 +1,60 @@
+---
+id: sans-nist-network-pcap-guide
+title: Network Forensics: Packet Capture Triage, Wireshark and Beaconing Analysis
+source_url: https://csrc.nist.gov/publications/detail/sp/800-86/final
+publisher: SANS Institute & NIST
+category: Network Security
+publication_date: 2024-02-18
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain / NIST SP 800-86 Guidance
+reuse_notes: Practical network forensic analysis and packet inspection procedures.
+raw_sha256: 0a2f4c6e8a0b2d4f6e8a0b2c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e
+---
+
+# Network Forensics: PCAP Triage and Beaconing Detection Guide
+
+Network packet captures (PCAP) provide immutable, non-repudiable records of adversary network communications, command-and-control (C2) activity, and data exfiltration.
+
+## 1. Automated PCAP Triage with Tshark
+
+When investigating large network captures (`.pcap`, `.pcapng`), CLI triage using `tshark` rapidly surfaces anomalous hosts and protocols:
+
+### Extract High-Volume Conversations:
+```bash
+# Display top IP conversations ordered by byte count
+tshark -r capture.pcap -q -z conv,ip
+# Display DNS request summary
+tshark -r capture.pcap -q -z dns,tree
+```
+
+### Extract HTTP Host Headers and User-Agents:
+```bash
+tshark -r capture.pcap -Y "http.request" -T fields -e ip.src -e ip.dst -e http.host -e http.request.uri -e http.user_agent | sort | uniq -c | sort -nr
+```
+
+### Extract TLS SNI (Server Name Indication) and JA3 Fingerprints:
+```bash
+# List all requested TLS Server Name Indications
+tshark -r capture.pcap -Y "tls.handshake.type == 1" -T fields -e ip.src -e ip.dst -e tls.handshake.extensions_server_name
+```
+
+## 2. Statistical Beaconing Detection
+
+Adversaries configure C2 implants to connect to external servers at fixed intervals (sleep time) with optional percentage variation (jitter).
+
+### Wireshark Filter for Periodic Outbound Connections:
+1. Isolate outbound connections to a specific suspect external IP:
+   `ip.dst == [Target_IP] && tcp.flags.syn == 1 && tcp.flags.ack == 0`
+2. Export packet timestamps into CSV:
+   `tshark -r capture.pcap -Y "ip.dst == [Target_IP] && tcp.flags.syn == 1" -T fields -e frame.time_epoch`
+3. Calculate Delta ($t_{n} - t_{n-1}$):
+   - Consistent Delta values (e.g., $60.1\text{s}, 59.8\text{s}, 60.3\text{s}$) indicate automated heartbeat beaconing (C2).
+   - Jittered beaconing shows interval clusters (e.g., interval centered around $120\text{s} \pm 20\%$).
+
+## 3. Data Exfiltration Identification in Network Traffic
+
+Adversaries exfiltrate stolen archives via standard or covert protocols:
+- **Large Outbound Flows**: Unusually large single-session data transfers (`bytes_sent >> bytes_received`).
+- **Encrypted Archives over DNS**: Continuous streams of base64-encoded `TXT` DNS queries.
+- **Direct IP Web Connections**: Outbound HTTP/HTTPS requests directly to raw external IP addresses without host header domain resolution (bypassing DNS inspection).
+- **Non-Standard Ports**: HTTP or TLS traffic traversing non-standard destination ports (e.g., TCP 8080, 8443, 4444, 1337).

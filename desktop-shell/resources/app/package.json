@@ -1,0 +1,7 @@
+{
+  "name": "cyberguard-desktop-shell",
+  "version": "1.0.0",
+  "description": "CyberGuard Enterprise Operations Dedicated Desktop Shell",
+  "main": "main.js",
+  "private": true
+}

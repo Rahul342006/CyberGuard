@@ -1,0 +1,39 @@
+---
+id: ms-ir-playbooks-overview
+title: Microsoft Cloud Incident Response Playbooks Overview
+source_url: https://learn.microsoft.com/en-us/security/operations/incident-response-playbooks
+publisher: Microsoft Corporation
+category: Cloud Incident Response Playbooks
+publication_date: 2024-04-10
+retrieval_date: 2026-10-13T14:55:45.748466+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Microsoft Learn open technical documentation; attribution required.
+raw_sha256: 85cfa8e1fc852bd487aee98d755f2c5d1751391481774c31525daded6265060d
+---
+
+Edit
+Note
+# Incident response playbooks
+You need to respond quickly to security attacks to contain the attack and limit the damage. As new widespread cyberattacks happen, Microsoft will respond with detailed incident response guidance through various communication channels, primarily through the  Microsoft Security Blog .
+The following content is Microsoft best practice information, provided by  Microsoft Incident Response . This team provides fast, flexible services that will remove a bad actor from your environment, build resilience for future attacks, and help mend your defenses after a breach.
+Review the following incident response playbooks to understand how to detect and contain these different types of attacks:
+- Phishing
+- Password spray
+- App consent grant
+- Compromised and malicious applications
+Each playbook includes:
+- Prerequisites: The specific requirements you need to complete before starting the investigation. For example, logging that should be turned on and roles and permissions that are required.
+- Workflow: The logical flow that you should follow to perform the investigation.
+- Checklist: A list of tasks for the steps in the flow chart. This checklist can be helpful in highly regulated environments to verify what you have done.
+- Investigation steps: Detailed step-by-step guidance for the specific investigation.
+## Incident response resources
+- Overview for Microsoft security products and resources for new-to-role and experienced analysts
+- Planning for your Security Operations Center (SOC)
+- Microsoft Defender XDR incident response
+- Microsoft Defender for Cloud (Azure)
+- Microsoft Sentinel incident response
+- Microsoft Incident Response team guide shares best practices for security teams and leaders
+- Microsoft Incident Response guides help security teams analyze suspicious activity
+## Additional resources
+- Last updated on
+2024-10-24

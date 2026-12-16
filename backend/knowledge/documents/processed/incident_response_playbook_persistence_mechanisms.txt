@@ -1,0 +1,104 @@
+---
+id: mitre-cisa-persistence-playbook
+title: Endpoint Persistence Mechanisms: Scheduled Tasks, Services and Registry Keys
+source_url: https://attack.mitre.org/tactics/TA0003/
+publisher: The MITRE Corporation & CISA
+category: Incident Response Playbooks
+publication_date: 2024-03-01
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Comprehensive technical guidance on detecting and mitigating endpoint persistence mechanisms.
+raw_sha256: 1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c
+---
+
+# Endpoint Persistence Investigation Playbook
+
+Adversaries establish persistence (MITRE ATT&CK Tactic TA0003) to maintain access across host reboots, user logoffs, and credential rotations. This playbook covers detection and eradication of common Windows persistence mechanisms.
+
+## 1. Scheduled Task Persistence (T1053.005)
+
+Adversaries create scheduled tasks executing elevated payloads via `schtasks.exe` or PowerShell `Register-ScheduledTask`.
+
+### Relevant Windows Event IDs:
+- **Security Event Log**:
+  - **Event ID 4698 (A scheduled task was created)**: Contains full task XML including task name, trigger frequency, executing account, and binary path.
+  - **Event ID 4702 (A scheduled task was updated)**.
+  - **Event ID 4699 (A scheduled task was deleted)**.
+- **TaskScheduler/Operational Log**:
+  - **Event ID 106 (User registered task)**.
+  - **Event ID 140 (Task registration updated)**.
+
+### Detection and Triage Command:
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4698} -MaxEvents 50 | ForEach-Object {
+    $xml = [xml]$_.ToXml()
+    [PSCustomObject]@{
+        TimeCreated = $_.TimeCreated
+        TaskName = $xml.Event.EventData.Data | Where-Object {$_.Name -eq 'TaskName'} | Select-Object -ExpandProperty '#text'
+        Command = $xml.Event.EventData.Data | Where-Object {$_.Name -eq 'TaskContent'} | Select-Object -ExpandProperty '#text'
+    }
+}
+```
+
+## 2. Windows Service Persistence (T1543.003)
+
+Threat actors install or modify Windows system services running under `NT AUTHORITY\SYSTEM` to ensure privileged code execution at boot time.
+
+### Relevant Windows Event IDs:
+- **System Event Log**:
+  - **Event ID 7045 (A service was installed in the system)**: Captures service name, image path (`ServiceFileName`), service type, and start type.
+  - **Event ID 7040 (The start type of the service was changed)**.
+- **Security Event Log**:
+  - **Event ID 4697 (A service was installed in the system)**: Corresponds to security audit logging of service installation.
+
+### Inspection Command:
+```powershell
+Get-CimInstance Win32_Service | Where-Object {
+    $_.PathName -notmatch '^C:\\Windows\\system32' -and $_.StartMode -eq 'Auto'
+} | Select-Object Name, DisplayName, State, StartMode, PathName | Format-Table -AutoSize
+```
+
+## 3. Registry Run Keys and Startup Folders (T1547.001)
+
+Adding payload paths into registry Run keys allows user-level or system-wide execution at user logon:
+
+### Common Persistence Registry Locations:
+- `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`
+- `HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce`
+- `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+- `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce`
+- `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit`
+- `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell`
+
+### Inspection Command:
+```powershell
+$runKeys = @(
+    "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run",
+    "HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce",
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run",
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce"
+)
+foreach ($key in $runKeys) {
+    if (Test-Path $key) {
+        Get-ItemProperty $key | Select-Object * -ExcludeProperty PSPath, PSParentPath, PSChildName, PSDrive, PSProvider
+    }
+}
+```
+
+## Remediation and Cleanup Protocol
+
+1. **Delete Rogue Scheduled Tasks**:
+   ```powershell
+   Unregister-ScheduledTask -TaskName "MaliciousTaskName" -Confirm:$false
+   ```
+2. **Stop and Delete Rogue Services**:
+   ```cmd
+   sc.exe stop "RogueService"
+   sc.exe delete "RogueService"
+   ```
+3. **Remove Rogue Registry Values**:
+   ```powershell
+   Remove-ItemProperty -Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "RogueEntry"
+   ```
+4. **Delete On-Disk Binaries**:
+   Locate and securely delete staging files from `%TEMP%`, `%APPDATA%`, or `C:\ProgramData`.

@@ -1,0 +1,21 @@
+---
+id: nist-sp-800-61-r3-pdf
+title: NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management (Full Publication PDF)
+source_url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf
+publisher: National Institute of Standards and Technology (NIST)
+category: Government Incident Handling Standards
+publication_date: 2024-04-01
+retrieval_date: 2026-10-13T15:29:13.765174+00:00
+license: U.S. Government Work (Public Domain in the United States)
+reuse_notes: Official NIST Special Publication full report. Not subject to copyright in the United States.
+raw_sha256: e5593d6bb85daecec7e8d9549400c7b3473bcc3f06e469c82218073afa7fba2d
+---
+
+# NIST SP 800-61 Rev. 3: Incident Response Recommendations and Considerations for Cybersecurity Risk Management (Full Publication PDF)
+
+Publisher: National Institute of Standards and Technology (NIST)
+Source: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf
+Format: Binary PDF (1,040,566 bytes)
+SHA256: e5593d6bb85daecec7e8d9549400c7b3473bcc3f06e469c82218073afa7fba2d
+
+Raw document preserved in documents/raw/nist_sp_800_61_rev3_full_report.pdf.

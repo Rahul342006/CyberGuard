@@ -1,0 +1,53 @@
+---
+id: nist-csf-2-0-ir-profile
+title: NIST CSF 2.0: A Guide to Creating Community Profiles (CSWP 32 Initial Public Draft)
+source_url: https://csrc.nist.gov/pubs/cswp/32/nist-csf-20-a-guide-to-creating-community-profiles/ipd
+publisher: National Institute of Standards and Technology (NIST)
+category: Government Incident Handling Standards
+publication_date: 2024-02-26
+retrieval_date: 2026-10-13T15:29:16.797108+00:00
+license: U.S. Government Work (Public Domain in the United States)
+reuse_notes: Official NIST Cybersecurity Whitepaper. Public Domain in the US.
+raw_sha256: dc5bcc5a25b34fe5e2953a770fe54ddea7fb3fbb269f5fb230161c7ed1a1f537
+---
+
+### NIST CSWP 32
+(Initial Public Draft)
+# NIST Cybersecurity Framework 2.0: A Guide to Creating Community Profiles
+Share ia Email
+Documentation
+Topics
+Date Published:   February 26, 2024
+Comments Due:   May 3, 2024 (public comment period is CLOSED)
+Email Questions to:
+[email protected]
+#### Author(s)
+Cheri Pascoe (NIST) ,                          Julie Nethery Snyder (MITRE) ,                          Karen Scarfone (Scarfone Cybersecurity)
+#### Announcement
+Since the NIST Cybersecurity Framework (CSF) was first released in 2014, the CSF has been used by communities with shared interests in cybersecurity risk management. These communities developed what are now called “Community Profiles” to outline shared interests, goals, and outcomes within a specific context, such as a sector, technology, or challenge. CSF 2.0 introduced the term “Community Profiles” to describe the ways various organizations have used CSF Profiles to develop cybersecurity risk management guidance that applies to multiple organizations, as well as to differentiate them from Organizational Profiles that are internally focused on the organization itself and generally not shared publicly. A Community Profile can be thought of as guidance for a specific community that is organized around the common taxonomy of the CSF.
+This guide provides considerations for creating and using Community Profiles to implement the CSF 2.0. It is intended to provide a starting point, as there are a myriad of ways that Community Profiles have been developed to serve communities. Communities can build on the ideas in this guide to create a Community Profile that supports their needs where they share common priorities.
+The public comment period for this draft is open through May 3, 2024.  Please send your comments to   [email protected]  .
+#### Abstract
+The NIST Cybersecurity Framework (CSF) 2.0 introduced the term “Community Profiles” to reflect the use of the CSF for developing use case-specific cybersecurity risk management guidance for multiple organizations. This guide provides considerations for creating and using Community Profiles to help implement the Framework. The guide describes Community Profiles, provides guidance for the content that may be conveyed through a Community Profile, and offers a Community Profile Lifecycle (Plan, Develop, Use, Maintain).
+The NIST Cybersecurity Framework (CSF) 2.0 introduced the term “Community Profiles” to reflect the use of the CSF for developing use case-specific cybersecurity risk management guidance for multiple organizations. This guide provides considerations for creating and using Community Profiles to help...
+See full abstract
+The NIST Cybersecurity Framework (CSF) 2.0 introduced the term “Community Profiles” to reflect the use of the CSF for developing use case-specific cybersecurity risk management guidance for multiple organizations. This guide provides considerations for creating and using Community Profiles to help implement the Framework. The guide describes Community Profiles, provides guidance for the content that may be conveyed through a Community Profile, and offers a Community Profile Lifecycle (Plan, Develop, Use, Maintain).
+Hide full abstract
+#### Keywords
+Community Profiles ;                                  cybersecurity ;                                  Cybersecurity Framework (CSF) ;                                  cybersecurity risk governance ;                                  cybersecurity risk management ;                                  enterprise risk management ;                                  Profiles
+##### Control Families
+None selected
+#### Documentation
+Publication:
+https://doi.org/10.6028/NIST.CSWP.32.ipd
+Download URL
+Supplemental Material:
+NCCoE Framework Resource Center
+More on CSF 2.0 Profiles
+Document History:
+02/26/24:  CSWP 32 (Draft)
+#### Topics
+Security and Privacy
+general security & privacy ,                                  risk management
+Applications
+cybersecurity framework ,                                  enterprise

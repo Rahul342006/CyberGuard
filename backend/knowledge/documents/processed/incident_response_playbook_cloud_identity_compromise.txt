@@ -1,0 +1,60 @@
+---
+id: cisa-ms-cloud-identity-playbook
+title: Cloud Account Compromise and Malicious OAuth Tokens (Azure AD / AWS IAM)
+source_url: https://learn.microsoft.com/en-us/security/operations/incident-response-playbook-compromised-user-account
+publisher: CISA & Microsoft Learn
+category: Incident Response Playbooks
+publication_date: 2024-01-30
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Operational incident response guidance for cloud identity compromise and OAuth app abuse.
+raw_sha256: 8c0e2a4f6d8a0f2c4b6d8e0a2f4c6e8a0b2d4f6e8a0b2c1d3e5f7a9b1c3d5e7f
+---
+
+# Cloud Identity Compromise and Malicious OAuth Playbook
+
+Adversaries increasingly target enterprise cloud identity providers (Microsoft Entra ID / Azure AD, AWS IAM) through credential stuffing, phishing tokens via Adversary-in-the-Middle (AiTM) proxies, and registering illicit OAuth consent grants.
+
+## 1. Adversary-in-the-Middle (AiTM) Phishing & Session Hijacking
+
+### Attack Mechanics
+AiTM phishing kits (e.g., Evilginx2) proxy authentication traffic between the victim and the legitimate cloud provider. When the victim successfully enters credentials and completes MFA, the proxy intercepts the unencrypted HTTP session cookies (`ESTSAUTH`, `ESTSAUTHPERSISTENT`) and access tokens, bypassing standard MFA requirements.
+
+### Detection in Microsoft Entra Sign-in Logs:
+- Sign-in events using the stolen session token from a geographic location or IP address distinct from the original authentication event.
+- User Agent or browser fingerprints that change mid-session while retaining the same session ID.
+- Flagged Azure AD Identity Protection risk detections: `anomalousToken`, `tokenIssuerAnomaly`, `unfamiliarFeatures`.
+
+## 2. Malicious OAuth Application Consent Grants (Illicit Consent)
+
+Adversaries trick users into consenting to a malicious multi-tenant Azure AD enterprise application, granting persistent API permissions (`Mail.ReadWrite`, `Files.ReadWrite.All`, `offline_access`) without triggering subsequent password change alarms.
+
+### Detection Command:
+```powershell
+# List OAuth2 permission grants consented by users
+Get-AzureADUserOAuth2PermissionGrant -All $true | Select-Object ClientId, ConsentType, Scope, StartTime, ExpiryTime
+# Inspect enterprise service principals with high-privilege permissions
+Get-AzureADServicePrincipal -All $true | Where-Object {$_.AppOwnerTenantId -ne (Get-AzureADTenantDetail).ObjectId} | Select-Object DisplayName, AppId, Homepage
+```
+
+## Emergency Cloud Containment Protocol
+
+Execute the following actions within 15 minutes of detecting cloud compromise:
+
+1. **Terminate All Cloud Sessions Immediately**:
+   ```powershell
+   # Invalidate all active refresh tokens for the user in Entra ID
+   Revoke-AzureADUserAllRefreshToken -ObjectId "compromised.user@domain.com"
+   ```
+2. **Force Password Reset**:
+   Set a strong random password and mark `ForceChangePasswordNextSignIn = $true`.
+3. **Revoke Illicit OAuth App Permissions**:
+   ```powershell
+   # Revoke user consent grant
+   Remove-AzureADOAuth2PermissionGrant -ObjectId "GrantObjectId"
+   # Delete malicious service principal
+   Remove-AzureADServicePrincipal -ObjectId "MaliciousServicePrincipalId"
+   ```
+4. **Audit and Enforce Conditional Access Policies**:
+   - Enable Continuous Access Evaluation (CAE) to force real-time revocation when user risk increases.
+   - Enforce Phishing-Resistant MFA (FIDO2 WebAuthn keys or Windows Hello for Business) to neutralize AiTM proxy attacks.

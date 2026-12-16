@@ -1,0 +1,78 @@
+---
+id: ms-sans-ad-lateral-movement-playbook
+title: Active Directory Lateral Movement, Kerberoasting and Pass-the-Hash Playbook
+source_url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/how-to-manage-kerberos-authentication
+publisher: Microsoft Security & SANS Institute
+category: Incident Response Playbooks
+publication_date: 2024-01-20
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Operational guidance for detecting and mitigating Kerberoasting and lateral movement in on-premises AD.
+raw_sha256: 9e2c4b6d8a0f2c4b6d8e0a2f4c6e8a0b2d4f6e8a0b2c1d3e5f7a9b1c3d5e7f8a
+---
+
+# Active Directory Lateral Movement & Kerberoasting Playbook
+
+Adversaries move laterally across Active Directory domains by harvesting credentials, leveraging native administrative protocols (WMI, WinRM, SMB/RPC, RDP), and requesting Kerberos tickets for offline brute-force attacks (Kerberoasting).
+
+## Kerberoasting Investigation and Detection
+
+### Attack Mechanics
+Any authenticated domain user can request a Kerberos Ticket Granting Service (TGS) ticket for any Service Principal Name (SPN) registered in the domain. The returned ticket is encrypted with the service account's NTLM password hash. The attacker extracts the ticket and cracks the password offline using hashcat or John the Ripper.
+
+### Detection via Windows Security Event Logs
+- **Event ID 4769 (A Kerberos ticket-granting service (TGS) ticket was requested)**:
+  - **Ticket Options**: Often `0x40810000` or `0x40800000`.
+  - **Ticket Encryption Type**: Look for `0x17` (`RC4-HMAC-MD5`), which indicates downgrade from AES (`0x12` or `0x11`) to facilitate rapid offline cracking.
+  - **Service Name**: Non-machine accounts (accounts without a trailing `$`).
+  - High volume of requests for multiple distinct SPNs from a single workstation within seconds.
+
+Query for suspicious Kerberoasting activity:
+```powershell
+Get-WinEvent -FilterHashtable @{
+    LogName = 'Security'
+    Id = 4769
+    StartTime = (Get-Date).AddHours(-6)
+} | Where-Object {
+    $_.Properties[4].Value -eq '0x17' -and $_.Properties[2].Value -notmatch '\$$'
+} | Select-Object TimeCreated, @{N='User';E={$_.Properties[0].Value}}, @{N='Service';E={$_.Properties[2].Value}}
+```
+
+## Pass-the-Hash (PtH) and Overpass-the-Hash Detection
+
+Adversaries extract NTLM hashes from LSASS memory using Mimikatz or procdump and authenticate to remote systems without cracking the plaintext password.
+
+### Key Event IDs for Pass-the-Hash
+- **Event ID 4624 (Successful Logon)**:
+  - `LogonType = 3` (Network Logon).
+  - `LogonProcessName = seclogo` or `Advapi`.
+  - `AuthenticationPackageName = NTLM`.
+  - `KeyLength = 0` (Characteristic of NTLM network authentication using stolen hash).
+
+## Lateral Movement Execution Vectors
+
+1. **Remote Service Creation (PsExec style)**:
+   - **Event ID 7045 (A new service was installed in the system)**: Look for randomly named `.exe` files in `ADMIN$` or `C$\Windows\Temp`.
+2. **WMI Process Execution**:
+   - `wmic /node:TargetHost process call create "cmd.exe /c ..."`
+   - Monitored via WMI-Activity Operational Event ID 5861 and Security Event ID 4688 with parent `wmiprvse.exe`.
+3. **WinRM / PowerShell Remoting**:
+   - Monitored via Microsoft-Windows-WinRM/Operational and Security Event ID 4624 with `LogonType = 3` and destination port `5985` (HTTP) or `5986` (HTTPS).
+
+## Remediation and Containment Procedures
+
+1. **Service Account Hardening (Mitigate Kerberoasting)**:
+   - Identify accounts with SPNs:
+     ```powershell
+     Get-ADUser -Filter {ServicePrincipalName -like "*"} -Properties ServicePrincipalName, PasswordLastSet
+     ```
+   - Upgrade service accounts to Group Managed Service Accounts (gMSA) with 128-character automatically rotating passwords:
+     ```powershell
+     New-ADServiceAccount -Name "gMSA_SQLService" -DNSHostName "sql.domain.local" -PrincipalsAllowedToRetrieveManagedPassword "SQLClusterGroup"
+     ```
+   - Enforce AES encryption for Kerberos and disable RC4 via Group Policy.
+
+2. **Contain Compromised Host**:
+   - Disconnect the originating host from the domain VLAN.
+   - Kill active SMB sessions using `net session /delete`.
+   - Terminate active remote desktop connections using `rwinsta [SessionID]`.

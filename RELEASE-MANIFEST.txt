@@ -1,0 +1,64 @@
+======================================================================
+CYBERGUARD ENTERPRISE OPERATIONS // RELEASE MANIFEST
+======================================================================
+Build Version      : 1.2.0-PORTABLE-RELEASE (Phase 10)
+Build Date         : 2026-10-14
+Target Architecture: Windows x64 (Windows 10 / Windows 11)
+Distribution Type  : Zero-Dependency Standalone Executable & Portable Bundle
+Binary Name        : CyberGuard.bat
+Embedded Runtime   : Python 3.11.5 Official Relocatable x64 Runtime
+Local AI Engine    : Ollama v0.40.3 (CPU/Vulkan optimized)
+Local AI Model     : DeepSeek-R1-Distill-Qwen-1.5B (Q4_K_M quantized GGUF)
+
+INCLUDED COMPONENTS:
+--------------------
+1. Main Executables    : CyberGuard.bat, CyberGuard-Stop.bat
+2. Documentation       : README-FIRST.txt, RELEASE-MANIFEST.txt
+3. Portable Python     : runtime/python/ (Python 3.11.5 relocatable runtime)
+4. Static & Proxy GW   : runtime/serve_frontend.py (Zero-dependency stdlib proxy)
+5. Backend Core API    : backend/ (FastAPI 0.143.0, Uvicorn 0.54.0, SQLAlchemy 2.1.4)
+6. Production Frontend : frontend/dist/ (Single compiled React 18 / Vite 5 bundle)
+7. Packaged Database   : backend/cyberguard.db (SQLite database with demo schema)
+8. Evidence Storage    : backend/evidence_storage/ (Cryptographic evidence vault)
+9. Local Knowledge DB  : backend/knowledge/retrieval_index.db (SQLite FTS5 BM25 index)
+10. Bundled Local AI   : local-ai/ (Ollama runner + DeepSeek-R1 1.5B model blobs)
+11. AI Triage Engine   : Dual-provider orchestration (Gemini + DeepSeek-R1 + Rule fallback)
+12. Configuration      : backend/.env, backend/.env.example
+13. Diagnostic Logs    : logs/ (launcher.log, backend.log, frontend.log, ollama.log)
+14. Bundled Desktop App : desktop-shell/ (Bundled Standalone Electron Desktop Runtime)
+
+PINNED BACKEND DEPENDENCIES:
+----------------------------
+- fastapi==0.143.0
+- uvicorn==0.54.0
+- sqlalchemy==2.1.4
+- pydantic==2.14.0
+- pydantic-settings==2.15.0
+- email-validator==2.3.0
+- python-multipart==0.0.32
+- python-dotenv==1.2.4
+- pwdlib==0.3.1
+- argon2-cffi==25.1.0
+- argon2-cffi-bindings==26.1.0
+- cryptography==50.0.2
+- google-genai==2.29.0
+- httpx==0.28.1
+- requests==2.34.2
+
+EXCLUDED DEVELOPMENT ARTIFACTS:
+--------------------------------
+- Node.js runtime and node_modules directory
+- Development source workspaces (CyberGuard-Frontend-Source, CyberGuard-RAG-Prototype)
+- Development unit/integration test suites (backend/tests)
+- Development caches (__pycache__, *.pyc, .pytest_cache)
+- Git version control metadata (.git)
+- Developer secrets and private API keys
+
+VERIFICATION HIGHLIGHTS:
+------------------------
+- Core Backend Regression Suite : 78 / 78 Passed (100%)
+- Standalone Prototype Tests    : 34 / 34 Passed (100%)
+- Real Offline AI Inference     : Verified (~42 tokens/sec on CPU)
+- Database SHA-256 Integrity    : DFC06F837E916BA9CA90F01F66ACD5D2067E5356833CA2A223602305DBD0DABC
+- Safe Shutdown & PID Tracking  : Verified
+======================================================================

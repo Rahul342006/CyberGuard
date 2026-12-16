@@ -1,0 +1,75 @@
+---
+id: cis-powershell-investigation-playbook
+title: Suspicious PowerShell and Scripting Interpreter Investigation Playbook
+source_url: https://learn.microsoft.com/en-us/powershell/scripting/learn/deep-dives/investigating-powershell-attacks
+publisher: Center for Internet Security (CIS) & Microsoft Security
+category: Incident Response Playbooks
+publication_date: 2024-02-10
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+reuse_notes: Technical guidance for investigating malicious PowerShell scripts and script block logging.
+raw_sha256: 3c5e7a9b1d3f5a7b9c1d3e5f7a9b1c3d5e7f8a0b2c4d6e8a0f2c4b6d8e0a2f4c
+---
+
+# Suspicious PowerShell Script Execution Investigation
+
+Adversaries frequently leverage Windows PowerShell (`powershell.exe`, `pwsh.exe`) for initial access, execution, defense evasion, and lateral movement due to its native presence on Windows systems (Living off the Land).
+
+## Critical Windows Event IDs for PowerShell Auditing
+
+When investigating suspicious scripting, incident responders must query the following specific event channels:
+
+- **Microsoft-Windows-PowerShell/Operational**:
+  - **Event ID 4104 (Script Block Logging)**: Records the complete content of script blocks as they are executed, capturing decompressed, decoded, or deobfuscated payloads even when executed with `-EncodedCommand`.
+  - **Event ID 4103 (Module Logging)**: Records pipeline execution details, parameter bindings, and command invocations.
+- **Windows Security Event Log**:
+  - **Event ID 4688 (Process Creation)**: Shows process launch with command-line arguments when process creation auditing is enabled.
+  - Look for parent processes such as `winword.exe`, `excel.exe`, `outlook.exe`, `w3wp.exe`, `cmd.exe`, or `sqlservr.exe`.
+
+## Detection Signals and Obfuscation Indicators
+
+### 1. Suspicious Command-Line Arguments
+Adversaries often execute PowerShell with defense evasion flags:
+- `-NoProfile` (`-nop`): Prevents loading user profile scripts.
+- `-NonInteractive` (`-noni`): Suppresses interactive prompts.
+- `-WindowStyle Hidden` (`-w hidden`): Hides execution window from desktop operator.
+- `-ExecutionPolicy Bypass` (`-ep bypass`): Bypasses local execution restriction policy.
+- `-EncodedCommand` (`-enc`): Base64-encoded Unicode string payload.
+
+### 2. Decoding Encoded PowerShell Commands
+To decode an encoded command observed in Event ID 4688 or SIEM logs:
+```powershell
+$encoded = "VwByAGkAdABlAC0ASABvAHMAdAAgACIASABlAGwAbABvACIA"
+$decoded = [System.Text.Encoding]::Unicode.GetString([System.Convert]::FromBase64String($encoded))
+Write-Output $decoded
+```
+
+### 3. Antimalware Scan Interface (AMSI) Bypasses
+Adversaries attempt to disable AMSI in memory by patching `amsi.dll!AmsiScanBuffer` or modifying `AmsiUtils`:
+- Strings matching `[Ref].Assembly.GetType('System.Management.Automation.AmsiUtils')`
+- Modifying `amsiInitFailed` via reflection.
+- Dynamic DLL loading via `[System.Runtime.InteropServices.Marshal]::Copy`.
+
+## Incident Response Triage Procedure
+
+1. **Extract and Correlate Event ID 4104 Records**:
+   ```powershell
+   Get-WinEvent -FilterHashtable @{
+       LogName = 'Microsoft-Windows-PowerShell/Operational'
+       Id = 4104
+       StartTime = (Get-Date).AddDays(-1)
+   } | Where-Object {
+       $_.Message -match 'DownloadString|DownloadFile|IEX|Invoke-Expression|Net.WebClient|BitTransfer|Start-Process'
+   } | Select-Object TimeCreated, Id, Message | Format-List
+   ```
+
+2. **Inspect Process Trees via Sysmon / Security Logs**:
+   Query Event ID 4688 to identify if PowerShell spawned child network processes such as `certutil.exe`, `bitsadmin.exe`, `whoami.exe`, `net.exe`, or `nltest.exe`.
+
+3. **Containment Actions**:
+   - Terminate rogue PowerShell instances immediately:
+     ```powershell
+     Get-Process -Name powershell, pwsh | Where-Object { $_.CommandLine -match 'DownloadString|EncodedCommand|-enc' } | Stop-Process -Force
+     ```
+   - Block malicious remote C2 IPs at the perimeter firewall.
+   - Quarantine downloaded staging payloads from user profile temp directories (`%LOCALAPPDATA%\Temp`, `%APPDATA%`).

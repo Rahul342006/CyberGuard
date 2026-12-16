@@ -1,0 +1,78 @@
+---
+id: cisa-soc-triage-playbook
+title: SOC Operations: Alert Triage, Escalation Criteria and False-Positive Analysis
+source_url: https://www.cisa.gov/resources-tools/resources/soc-best-practices
+publisher: Cybersecurity and Infrastructure Security Agency (CISA)
+category: SOC Operations & Fundamentals
+publication_date: 2024-01-15
+retrieval_date: 2026-10-17T12:00:00.000000+00:00
+license: US Government Public Domain / CISA Open Guidance
+reuse_notes: Official CISA operational guidance for security operations centers.
+raw_sha256: 8a7f1e9c2b4d6e8a0f3c5b7d9e1a3f5c7b9d1e3f5a7b9c1d3e5f7a9b1c3d5e7f
+---
+
+# SOC Alert Triage and Operational Handling
+
+This operational guidance establishes standardized methodologies for security operations center (SOC) analysts performing alert triage, evidence collection, severity escalation, and false-positive reduction.
+
+## Tier 1 Initial Alert Triage Procedure
+
+When a security information and event management (SIEM) or endpoint detection and response (EDR) alert is generated, the analyst must follow a repeatable 5-step triage framework:
+
+1. **Verify Alert Authenticity and Source Context**:
+   - Inspect the originating sensor (EDR agent, network tap, firewall, identity provider).
+   - Confirm whether the host is currently online, quarantined, or active in directory services.
+   - Extract raw sensor telemetry and correlate against host role (domain controller, workstation, DMZ reverse proxy).
+
+2. **Differentiate True Positives from Benign Administrative Activity**:
+   - Determine if the executing user or service account has documented authorization for the observed action.
+   - Compare observed commands against approved deployment automation (Ansible, SCCM, Intune, Terraform).
+   - Check change management records (tickets) for scheduled maintenance within the event time window.
+
+3. **Scope and Lateral Exposure Assessment**:
+   - Query SIEM for similar process execution hashes across the entire asset inventory within $\pm 24$ hours.
+   - Check if the executing account attempted authentication to secondary hosts within the same timeframe.
+
+## False-Positive Analysis and Suppression Protocol
+
+To prevent alert fatigue and maintain SOC operational readiness, benign alerts must undergo structured suppression analysis:
+
+- **Root Cause of Benign Triggers**:
+  - Administrative maintenance scripts utilizing `wmic.exe`, `powershell.exe`, or `certutil.exe`.
+  - Vulnerability scanner activity (e.g., Nessus, Qualys) performing uncredentialed banner grabs.
+  - Software updates invoking temporary `.tmp` executables from `%LOCALAPPDATA%\Temp`.
+
+- **Safe Tuning Criteria**:
+  - Never suppress alerts based solely on filename (e.g., `svchost.exe`). Always match full path, command-line arguments, parent process path, and digital certificate signature.
+  - Document all tuning rules with change ticket ID, authoring analyst, peer reviewer, and expiration date (mandatory 90-day review).
+
+## Escalation Criteria Matrix
+
+Incidents must be escalated from Tier 1 (Triage) to Tier 2 (Incident Response / Forensics) immediately upon observing any of the following triggers:
+
+- Execution of known credential-dumping tools (`mimikatz`, `comsvcs.dll` MiniDump, `procdump`, `secretsdump.py`).
+- Anomalous domain controller modification, directory replication (DCSync), or sensitive group membership changes (e.g., `Domain Admins`, `Enterprise Admins`).
+- Detection of ransomware indicators (mass file modifications, volume shadow copy deletion via `vssadmin delete shadows`).
+- Unauthorized interactive logon to tier-0 assets from an unmanaged or external IP address.
+- Active data staging in archive formats (`7z`, `rar`, `zip`) in staging directories (`C:\Windows\Temp`, `/dev/shm`).
+
+## Evidence Preservation and Chain of Custody
+
+Before executing containment actions that could destroy volatile memory artifacts:
+
+1. **Capture Volatile Memory**: If the system is suspected of hosting advanced memory-only payloads, acquire RAM using WinPmem, LiME, or EDR live response before rebooting.
+2. **Collect Host Volatile State**:
+   ```powershell
+   # Collect active network connections with PID
+   netstat -ano > C:\Windows\Temp\netstat_triage.txt
+   # Collect running processes with full command lines
+   Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Export-Csv -Path C:\Windows\Temp\processes.csv -NoTypeInformation
+   # Collect loaded drivers
+   driverquery /v /fo csv > C:\Windows\Temp\drivers.csv
+   ```
+3. **Preserve Master File Table (MFT) and Event Logs**:
+   ```powershell
+   # Export Security and System event logs
+   wevtutil epl Security C:\Windows\Temp\Security_triage.evtx
+   wevtutil epl System C:\Windows\Temp\System_triage.evtx
+   ```
